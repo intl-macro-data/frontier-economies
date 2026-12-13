@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Retornos externos por período, grupo e país</title>
+  <link rel="stylesheet" href="style.css?v=3">
+  <!-- SheetJS para exportação real em Excel .xlsx -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Chart.js para visualização anual interativa -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+
+  <!-- Header Superior -->
+  <header class="app-header">
+    <div class="header-content">
+      <div>
+        <h1 class="app-title">Retornos externos por período, grupo e país</h1>
+        <p class="app-subtitle">Diferenciais de taxas de retorno e fluxos brutos dos ativos e passivos externos
+          (2000–2025)</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Layout Principal -->
+  <div class="app-layout">
+
+    <!-- Sidebar -->
+    <aside class="app-sidebar">
+
+      <!-- Checkbox Minimalista F7 -->
+      <div id="f7-container" class="sidebar-section">
+        <label class="f7-box">
+          <input type="checkbox" id="chk-f7">
+          <span>F7 (Inclui derivativos)</span>
+        </label>
+      </div>
+
+      <!-- Painel Condicional: Aba Por Grupo -->
+      <div id="painel-grupo-sidebar" class="sidebar-section">
+        <span class="control-label">Ordenação:</span>
+        <div class="radio-group">
+          <label class="radio-label">
+            <input type="radio" name="agrupar_por" value="periodo" checked> Período
+          </label>
+          <label class="radio-label">
+            <input type="radio" name="agrupar_por" value="grupo"> Grupo
+          </label>
+        </div>
+      </div>
+
+      <!-- Painel Condicional: Aba Por País -->
+      <div id="painel-pais-sidebar" class="sidebar-section" style="display: none;">
+        <span class="control-label">Linhas da tabela:</span>
+        <div class="radio-group" style="margin-bottom: 0.75rem;">
+          <label class="radio-label">
+            <input type="radio" name="modo_tempo_pais" value="anual" checked> Ano a ano
+          </label>
+          <label class="radio-label">
+            <input type="radio" name="modo_tempo_pais" value="periodo"> Por período (definido na 1ª aba)
+          </label>
+        </div>
+
+        <span class="control-label">País(es):</span>
+        <select id="select-pais" class="form-select" multiple size="5"></select>
+        <div id="chips-paises" class="chips-container"></div>
+      </div>
+
+      <!-- Painel Condicional: Aba Estoques e IIP -->
+      <div id="painel-estoques-sidebar" class="sidebar-section" style="display: none;">
+        <span class="control-label">Visualização do Gráfico:</span>
+        <div class="radio-group" style="margin-bottom: 0.75rem;">
+          <label class="radio-label">
+            <input type="radio" name="visao_grafico_estoque" value="grupo" checked> Média do Grupo
+          </label>
+          <label class="radio-label">
+            <input type="radio" name="visao_grafico_estoque" value="pais"> Comparar Países
+          </label>
+        </div>
+
+        <!-- Seleção de Grupos para o gráfico -->
+        <div id="bloco-select-grupo-estoque" style="margin-bottom: 0.75rem;">
+          <span class="control-label">Grupo(s) no gráfico:</span>
+          <select id="select-grupo-estoque" class="form-select" multiple size="4"></select>
+          <div id="chips-grupos-estoque" class="chips-container"></div>
+        </div>
+
+        <!-- Seleção de Países para o gráfico -->
+        <div id="bloco-select-pais-estoque" style="display: none; margin-bottom: 0.75rem;">
+          <span class="control-label">País(es) no gráfico:</span>
+          <select id="select-pais-estoque" class="form-select" multiple size="4"></select>
+          <div id="chips-paises-estoque" class="chips-container"></div>
+        </div>
+
+        <span class="control-label">Métrica no Gráfico Superior (Estoques):</span>
+        <select id="select-metrica-estoque" class="form-select" style="margin-bottom: 0.75rem;">
+          <option value="iip">Posição Líquida (IIP)</option>
+          <option value="a_p">Ativos Externos (A_P)</option>
+          <option value="l_p">Passivos Externos (L_P)</option>
+          <option value="res">Reservas Totais (TRGMV_REVS)</option>
+        </select>
+
+        <span class="control-label">Unidade (Estoques):</span>
+        <div class="radio-group" style="margin-bottom: 0.75rem;">
+          <label class="radio-label">
+            <input type="radio" name="unidade_estoque" value="usd" checked> US$ Bilhões
+          </label>
+          <label class="radio-label">
+            <input type="radio" name="unidade_estoque" value="pib"> % do PIB
+          </label>
+        </div>
+
+        <span class="control-label">Diferencial no Gráfico Inferior:</span>
+        <div class="radio-group">
+          <label class="radio-label">
+            <input type="radio" name="diferencial_estoque" value="tr_dif" checked> Total (TR Dif)
+          </label>
+          <label class="radio-label">
+            <input type="radio" name="diferencial_estoque" value="yield_dif"> Rendimento (Yield Dif)
+          </label>
+          <label class="radio-label">
+            <input type="radio" name="diferencial_estoque" value="kg_dif"> Ganho (KG Dif)
+          </label>
+        </div>
+      </div>
+
+      <!-- Painel Condicional: Aba Liquidez Internacional -->
+      <div id="painel-liquidez-sidebar" class="sidebar-section" style="display: none;">
+        <span class="control-label">Tabela de Liquidez:</span>
+        <div class="radio-group" style="margin-bottom: 0.75rem;">
+          <label class="radio-label">
+            <input type="radio" name="modo_tabela_liquidez" value="ciclos" checked> Regimes Globais (7 Ciclos)
+          </label>
+          <label class="radio-label">
+            <input type="radio" name="modo_tabela_liquidez" value="periodos"> Períodos da Barra Lateral
+          </label>
+        </div>
+        <p class="help-text">Os gráficos acima mostram a proporção anual de países com perda de reservas nos 3 grupos da periferia.</p>
+      </div>
+
+      <!-- Accordion: Períodos -->
+      <div class="accordion-item open">
+        <div class="accordion-header">
+          <span>Períodos</span>
+          <span class="accordion-icon">&#9662;</span>
+        </div>
+        <div class="accordion-content">
+          <label class="control-label" for="select-preset">Partir de um modelo</label>
+          <select id="select-preset" class="form-select" style="margin-bottom: 0.65rem;">
+            <option value="script">Quinquênios</option>
+            <option value="proposta">Reunião: 00-05 / 06-09 / 10-14 / 15-19 / 20-25</option>
+            <option value="trienios">Triênios</option>
+            <option value="bienios">Biênios</option>
+            <option value="anual">Ano a ano</option>
+          </select>
+
+          <label class="control-label" for="txt-periodos">Períodos (um por linha)</label>
+          <textarea id="txt-periodos" class="form-textarea" rows="6"></textarea>
+          <p class="help-text">Formato: 2003-2007 ou 2003-2007: rótulo.</p>
+          <p id="msg-periodos" class="help-text" style="color: var(--text-main); font-weight: 500;"></p>
+        </div>
+      </div>
+
+      <!-- Accordion: Grupos de Países -->
+      <div class="accordion-item">
+        <div class="accordion-header">
+          <span>Grupos de países na tabela</span>
+          <span class="accordion-icon">&#9662;</span>
+        </div>
+        <div class="accordion-content">
+          <div id="lista-grupos-tabela" class="checkbox-list"></div>
+        </div>
+      </div>
+
+      <!-- Accordion: Agregação -->
+      <div class="accordion-item">
+        <div class="accordion-header">
+          <span>Método de Agregação</span>
+          <span class="accordion-icon">&#9662;</span>
+        </div>
+        <div class="accordion-content">
+          <div class="radio-group">
+            <label class="radio-label">
+              <input type="radio" name="metodo_agregacao" value="script" checked>
+              Média das médias anuais
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="metodo_agregacao" value="pooled">
+              Média de todas as obs. país-ano
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="metodo_agregacao" value="mediana">
+              Mediana das medianas anuais
+            </label>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- Conteúdo Principal -->
+    <main class="app-content">
+
+      <!-- Abas de Navegação -->
+      <nav class="tabs-nav">
+        <button class="tab-btn active" data-tab="grupo">Por Grupo</button>
+        <button class="tab-btn" data-tab="pais">Por País</button>
+        <button class="tab-btn" data-tab="estoques">Estoques e IIP</button>
+        <button class="tab-btn" data-tab="liquidez">Liquidez Internacional</button>
+        <button class="tab-btn" data-tab="classificacao">Classificação</button>
+      </nav>
+
+      <!-- Card do Gráfico (Aba Estoques e IIP) -->
+      <div id="card-grafico-estoques" class="chart-card" style="display: none;">
+        <!-- Gráfico Superior: Estoques e IIP -->
+        <div class="chart-header">
+          <h3 id="chart-estoques-titulo" class="chart-title">Evolução Anual dos Estoques</h3>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="chart-estoques-canvas"></canvas>
+        </div>
+
+        <!-- Gráfico Inferior: Diferenciais de Retorno -->
+        <div style="margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-color);">
+          <div class="chart-header">
+            <div>
+              <h3 id="chart-diferenciais-titulo" class="chart-title">Diferencial de Retorno Anual (r<sup>A</sup> - r<sup>L</sup>)</h3>
+              <p class="chart-subtitle">Taxa de retorno diferencial para as mesmas entidades selecionadas acima</p>
+            </div>
+            <div class="radio-group" style="font-size: 0.8rem;">
+              <label class="radio-label">
+                <input type="radio" name="diferencial_estoque_top" value="tr_dif" checked> Total (TR Dif)
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="diferencial_estoque_top" value="yield_dif"> Yield Dif
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="diferencial_estoque_top" value="kg_dif"> KG Dif
+              </label>
+            </div>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="chart-diferenciais-canvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Gráfico Inferior: Composição da Carteira Externa (100% Stacked Bar) -->
+        <div style="margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-color);">
+          <div class="chart-header">
+            <div>
+              <h3 id="chart-componentes-titulo" class="chart-title">Composição da Carteira Externa — Proporção dos Componentes (100%)</h3>
+              <p class="chart-subtitle" id="chart-componentes-subtitulo">Decomposição estrutural da Posição de Investimento Internacional (BPM6 - 100% empilhado por componente)</p>
+            </div>
+            <!-- Seleção de visualização: Ambos, Apenas Ativos ou Apenas Passivos -->
+            <div class="radio-group" style="font-size: 0.8rem;">
+              <label class="radio-label">
+                <input type="radio" name="lado_componente_estoque" value="ambos" checked> Ambos Lado a Lado
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="lado_componente_estoque" value="ativos"> Apenas Ativos (A_P)
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="lado_componente_estoque" value="passivos"> Apenas Passivos (L_P)
+              </label>
+            </div>
+          </div>
+
+          <!-- Pills de Entidades Selecionadas (Grupos ou Países) -->
+          <div id="pills-entidade-componentes" class="entity-pills-container" style="margin-bottom: 0.85rem; display: flex; flex-wrap: wrap; gap: 0.45rem;"></div>
+
+          <!-- Grid Responsiva com Gráficos de Ativos e Passivos -->
+          <div id="grid-componentes-iip" class="componentes-iip-grid">
+            <div id="card-comp-ativos" class="comp-card">
+              <div class="comp-header">
+                <h4 id="titulo-comp-ativos" class="comp-card-title">Ativos Externos (A_P)</h4>
+                <span class="comp-badge">Soma = 100%</span>
+              </div>
+              <div class="comp-canvas-container">
+                <canvas id="chart-comp-ativos-canvas"></canvas>
+              </div>
+            </div>
+            <div id="card-comp-passivos" class="comp-card">
+              <div class="comp-header">
+                <h4 id="titulo-comp-passivos" class="comp-card-title">Passivos Externos (L_P)</h4>
+                <span class="comp-badge">Soma = 100%</span>
+              </div>
+              <div class="comp-canvas-container">
+                <canvas id="chart-comp-passivos-canvas"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Container da Aba Liquidez Internacional (Facet Grid de Barras) -->
+      <div id="card-facet-liquidez" class="chart-card" style="display: none;">
+        <div class="chart-header">
+          <div>
+            <h3 class="chart-title">Percentual de Países com Perda de Reservas</h3>
+            <p class="chart-subtitle">Proporção anual de economias periféricas desacumulando reservas oficiais (barras) e incidência de quedas severas (&gt;10% ao ano, linha)</p>
+          </div>
+          <div class="facet-legend">
+            <span class="legend-item"><span class="legend-color-box bar-color"></span> Perda de Reservas (&Delta;R &lt; 0)</span>
+            <span class="legend-item"><span class="legend-line-box line-color"></span> Queda Severa (&gt;10%)</span>
+            <span class="legend-item"><span class="legend-dashed-box"></span> Linha de 50%</span>
+          </div>
+        </div>
+        <!-- Grade Responsiva Facet Grid -->
+        <div class="facet-grid">
+          <div class="facet-card">
+            <h4 class="facet-card-title">Emerging Markets</h4>
+            <div class="facet-canvas-container">
+              <canvas id="chart-liquidez-emerging"></canvas>
+            </div>
+          </div>
+          <div class="facet-card">
+            <h4 class="facet-card-title">Frontier Markets</h4>
+            <div class="facet-canvas-container">
+              <canvas id="chart-liquidez-frontier"></canvas>
+            </div>
+          </div>
+          <div class="facet-card">
+            <h4 class="facet-card-title">Other Developing</h4>
+            <div class="facet-canvas-container">
+              <canvas id="chart-liquidez-other"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Container da Aba Classificação e Metodologia -->
+      <div id="card-classificacao" style="display: none;">
+        <!-- Seção 1: Definições e Métricas -->
+        <div class="metodologia-section">
+          <h3 class="section-title">Definições e Métricas Operacionais</h3>
+          <div class="metodologia-grid">
+            <div class="metodologia-card">
+              <div class="metodologia-badge">Retornos Externos</div>
+              <h4>Taxas de Retorno e Diferenciais</h4>
+              <p>O retorno total dos ativos ($r^A$) e passivos ($r^L$) decompõe-se em rendimentos correntes e ganhos de capital:</p>
+              <code>r<sup>A</sup> = Yield<sup>A</sup> + KG<sup>A</sup></code><br>
+              <code>r<sup>L</sup> = Yield<sup>L</sup> + KG<sup>L</sup></code><br>
+              <code>Diferencial = r<sup>A</sup> - r<sup>L</sup></code>
+            </div>
+            <div class="metodologia-card">
+              <div class="metodologia-badge">Derivativos</div>
+              <h4>Toggle F7 (Derivativos Financeiros)</h4>
+              <p>Alterna entre a série padronizada sem derivativos e a série que incorpora os derivativos financeiros nas contas de fluxos e variações de valor da posição externa líquida (BPM6).</p>
+            </div>
+            <div class="metodologia-card">
+              <div class="metodologia-badge">Liquidez</div>
+              <h4>Percentual de Perda de Reservas</h4>
+              <p>Mede a proporção de países de cada grupo com contração nas reservas em cada ano:</p>
+              <code>&Delta;R<sub>t</sub> = (R<sub>t</sub> - R<sub>t-1</sub>) / R<sub>t-1</sub> &times; 100</code>
+              <p style="margin-top:0.4rem;"><strong>Perda:</strong> &Delta;R &lt; 0. <strong>Queda Severa:</strong> &Delta;R &le; -10%.</p>
+            </div>
+            <div class="metodologia-card">
+              <div class="metodologia-badge">Fontes</div>
+              <h4>Estatísticas Oficiais Utilizadas</h4>
+              <ul class="fontes-list">
+                <li><strong>FMI - Balance of Payments (BOP):</strong> Fluxos e rendas.</li>
+                <li><strong>FMI - International Investment Position (IIP):</strong> Estoques externos (A_P, L_P).</li>
+                <li><strong>FMI - International Liquidity (IL):</strong> Série oficial <code>TRGMV_REVS</code> de reservas totais.</li>
+                <li><strong>Banco Mundial (WDI):</strong> PIB em dólares correntes (<code>NY.GDP.MKTP.CD</code>).</li>
+              </ul>
+            </div>
+            <div class="metodologia-card">
+              <div class="metodologia-badge">Segmentação</div>
+              <h4>Hierarquia Estrutural de Países</h4>
+              <p>Bloco avançado (FMI, <em>WEO</em>) refinado com base em Baldwin &amp; Wyplosz (2019) e periferia classificada segundo <em>Global Economic Prospects, January 2026</em> (World Bank, 2026, Table A4.1.2 — 2025 sample):</p>
+              <p style="font-size: 0.8rem; margin-top: 0.3rem;">
+                <strong>USA:</strong> Polo hegemônico.<br>
+                <strong>AEs (G7 exc-USA):</strong> Núcleo avançado do G7.<br>
+                <strong>AEs Centrais:</strong> Economias maduras de moeda forte.<br>
+                <strong>Periferia Europeia:</strong> Transição do Leste e Sul da Europa.<br>
+                <strong>Centros Financeiros:</strong> Arbitragem fiscal e <em>Phantom FDI</em>.<br>
+                <strong>Emerging, Frontier &amp; Other Developing:</strong> Periferia por grau de acesso financeiro internacional.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Seção 2: Referências Bibliográficas da Classificação -->
+        <div class="referencias-section">
+          <h3 class="section-title">Referências Bibliográficas da Classificação</h3>
+          <p class="section-subtitle">Obras e relatórios de referência utilizados na construção e no refinamento dos grupos estruturais de países</p>
+          <ul class="referencias-list">
+            <li>
+              <span class="referencia-tag">Periferia (EM / FM / ODE)</span>
+              <div>
+                <strong>World Bank (2026).</strong> &ldquo;Frontier Market Economies: Promise, Performance, and Prospects.&rdquo; In: <em>Global Economic Prospects, January 2026</em>, Chapter 4 (Annex 4.1, <strong>Table A4.1.2</strong>: <em>Classification of frontier markets, emerging markets, and other developing economies: 2025 sample</em>, p. 42). Washington, DC: World Bank. DOI: <a href="https://doi.org/10.1596/978-1-4648-2267-4" target="_blank" rel="noopener noreferrer">10.1596/978-1-4648-2267-4</a>.
+              </div>
+            </li>
+            <li>
+              <span class="referencia-tag">Periferia Europeia</span>
+              <div>
+                <strong>Baldwin, R. E., &amp; Wyplosz, C. (2019).</strong> <em>The Economics of European Integration</em> (6th ed.). London: McGraw-Hill Education. <span class="referencia-nota">(Base para a separação estrutural entre o núcleo europeu e as economias do Sul da Zona do Euro e de transição do Leste Europeu).</span>
+              </div>
+            </li>
+            <li>
+              <span class="referencia-tag">Economias Avançadas</span>
+              <div>
+                <strong>International Monetary Fund &mdash; IMF (2025).</strong> <em>World Economic Outlook (WEO): Statistical Appendix &mdash; Country Classification</em>. Washington, DC: IMF. <span class="referencia-nota">(Delimitação inicial do bloco de Economias Avançadas, desagregado em USA, G7 exc-USA, AEs Centrais, Periferia Europeia e Centros Financeiros).</span>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Seção 3: Mapeamento de Países por Grupo -->
+        <div class="classificacao-paises-section">
+          <div class="classificacao-header">
+            <div>
+              <h3 class="section-title">Mapeamento dos Países por Grupo Estrutural</h3>
+              <p class="section-subtitle">Classificação dos 190 países do sistema monetário internacional &mdash; World Bank, <em>Global Economic Prospects, January 2026</em> (Table A4.1.2, amostra 2025), FMI (<em>WEO</em>) e Baldwin &amp; Wyplosz (2019)</p>
+            </div>
+            <div class="busca-paises-box">
+              <input type="text" id="input-busca-classificacao" class="form-input" placeholder="Buscar país ou código ISO (ex: BRA, Brasil, Chile)...">
+            </div>
+          </div>
+          <div id="container-grupos-classificacao" class="grupos-classificacao-grid"></div>
+        </div>
+      </div>
+
+      <!-- Barra de Ferramentas (Título da Tabela + Download) -->
+      <div id="content-toolbar-container" class="content-toolbar">
+        <h2 id="content-title" class="content-title">Retornos por período</h2>
+        <button id="btn-exportar" class="btn-export">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Excel
+        </button>
+      </div>
+
+      <!-- Tabela Estilo GT com Sticky Header -->
+      <div id="tabela-container" class="table-container">
+        <div class="state-message">Carregando dados...</div>
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- Fallback de dados para abertura offline direta via file:/// -->
+  <script src="data/dados.js?v=4"></script>
+  <!-- Lógica da Aplicação -->
+  <script src="app.js?v=6"></script>
+
+</body>
+
+</html>
